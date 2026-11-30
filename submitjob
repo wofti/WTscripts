@@ -1004,6 +1004,9 @@ then
  let procs=nodes*ppn
  export procs
 
+ # smt=(simultanous threads)/(hardware core)
+ smt=1
+
  # set tpn=threads/node
  if [ C$constraint = Cepyc ]
  then
@@ -1016,6 +1019,7 @@ then
  if [ C$constraint = Cepyc7702 ]
  then
    tpn=128
+   smt=1
  fi
  if [ C$constraint = Cepyc7551 ]
  then
@@ -1029,8 +1033,12 @@ then
    tpn=ppn
  fi
 
+ # compute number of processing elements for MPI
+ let ThreadsPerCore=tpn/ppn
+ export ThreadsPerCore
+
  # compute OMP_NUM_THREADS for OpenMP
- let OMP_NUM_THREADS=tpn/ppn
+ let OMP_NUM_THREADS=smt*tpn/ppn
  export OMP_NUM_THREADS
  # try to optimize thread binding
  export OMP_PLACES=cores
@@ -1045,7 +1053,7 @@ then
    # export MPIRUN="mpirun -np $procs $command $parfile" # wrong binding
    # export MPIRUN="mpirun --bind-to core --map-by core $command $parfile" # crashes
    # export MPIRUN="mpirun $command $parfile"
-   export MPIRUN="mpirun --map-by socket:PE=$OMP_NUM_THREADS --report-bindings $command $parfile"
+   export MPIRUN="mpirun --map-by socket:PE=$ThreadsPerCore --report-bindings $command $parfile"
  fi
 
  # these two can be used to have more MPI tags with Intel's MPI
